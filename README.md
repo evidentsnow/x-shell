@@ -1,3 +1,5 @@
+https://github.com/user-attachments/assets/f3b4dec1-1cf0-44ee-96f9-4cad47d233e7
+
 # x-shell
 
 A desktop shell for Hyprland, built with [Quickshell](https://quickshell.org).
