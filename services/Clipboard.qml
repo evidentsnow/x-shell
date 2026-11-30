@@ -15,7 +15,8 @@ Singleton {
     id: root
 
     property bool open: false
-    property list<var> entries: []   // { id, line, preview, kind, format, w, h, size }
+    // plain JS arrays: a list<var> is converted, every entry, on each read
+    property var entries: []   // { id, line, preview, kind, format, w, h, size }
     property string query: ""
     property string filter: "all"    // all | text | link | image
     property int selected: 0
@@ -24,7 +25,7 @@ Singleton {
     property string body: ""         // the selected text in full (up to 64 KiB)
     property string bodyId: ""
     readonly property list<string> filters: ["all", "text", "link", "image"]
-    readonly property list<var> shown: entries.filter(e => (filter === "all" || e.kind === filter || (filter === "text" && (e.kind === "colour" || e.kind === "file"))) && (query === "" || e.preview.toLowerCase().includes(query.toLowerCase())))
+    readonly property var shown: entries.filter(e => (filter === "all" || e.kind === filter || (filter === "text" && (e.kind === "colour" || e.kind === "file"))) && (query === "" || e.preview.toLowerCase().includes(query.toLowerCase())))
     readonly property var current: shown[Math.min(selected, shown.length - 1)] ?? null
     readonly property string cacheDir: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/x-shell/clip`
     readonly property list<string> terminals: ["foot", "footclient", "kitty", "Alacritty", "alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "xterm", "konsole", "org.kde.konsole", "org.gnome.Console", "gnome-terminal-server", "org.gnome.Terminal"]
@@ -87,10 +88,17 @@ Singleton {
         return ["sh", "-c", '[ -s "$1" ] || { mkdir -p "$(dirname "$1")" && cliphist decode "$2" > "$1.$$" && mv -f "$1.$$" "$1"; }; echo "$1"', "_", imageFile(id), id];
     }
 
+    // the type a decoded clip is offered as: wl-copy left to guess from the
+    // bytes can take a long text for a binary format that nothing will paste
+    function mime(format: string): string {
+        const f = format.toLowerCase();
+        return f === "" ? "text/plain;charset=utf-8" : `image/${f === "jpg" ? "jpeg" : f}`;
+    }
+
     function copy(e): void {
         if (!e)
             return;
-        Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy', "_", e.id]);
+        Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy --type "$2"', "_", e.id, mime(e.format)]);
         hide();
     }
 
@@ -100,7 +108,7 @@ Singleton {
             return;
         const keys = terminals.includes(target) ? "-M ctrl -M shift -k v -m shift -m ctrl" : "-M ctrl -k v -m ctrl";
         hide();
-        Quickshell.execDetached(["sh", "-c", `cliphist decode "$1" | wl-copy && sleep 0.15 && wtype ${keys}`, "_", e.id]);
+        Quickshell.execDetached(["sh", "-c", `cliphist decode "$1" | wl-copy --type "$2" && sleep 0.15 && wtype ${keys}`, "_", e.id, mime(e.format)]);
     }
 
     // to the AirDrop target picked in the AirDrop panel

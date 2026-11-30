@@ -367,7 +367,7 @@ PanelWindow {
             clip: true
 
             readonly property var e: root.cur
-            readonly property list<string> textLines: Clipboard.body.split("\n")
+            readonly property var textLines: Clipboard.body.split("\n")
 
             // header: what it is and its measures
             Row {
@@ -494,7 +494,8 @@ PanelWindow {
                 Txt {
                     visible: view.e?.kind === "text" && view.textLines.length <= 1
                     width: parent.width
-                    text: Clipboard.body
+                    // a hidden Text still lays its text out when its height is read
+                    text: visible ? Clipboard.body : ""
                     font.family: Tokens.display
                     font.pixelSize: 28
                     wrapMode: Text.Wrap
@@ -510,14 +511,14 @@ PanelWindow {
 
                     Txt {
                         width: parent.width
-                        text: (Clipboard.body.trim().match(/^\w+:\/\/([^/?#]*)/)?.[1] ?? "").toUpperCase() || "FILE"
+                        text: parent.visible ? (Clipboard.body.trim().match(/^\w+:\/\/([^/?#]*)/)?.[1] ?? "").toUpperCase() || "FILE" : ""
                         font.family: Tokens.display
                         font.weight: Tokens.heavy
                         font.pixelSize: 64
                     }
                     Txt {
                         width: parent.width
-                        text: Clipboard.body.trim()
+                        text: parent.visible ? Clipboard.body.trim() : ""
                         color: Tokens.fg2
                         font.family: Tokens.mono
                         font.pixelSize: 16

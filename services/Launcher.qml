@@ -17,7 +17,7 @@ Singleton {
     property string term: ""
     property list<var> results: []
     property string calcResult: ""
-    property list<var> clips: []
+    property var clips: []   // a plain array, see Clipboard.entries
     property list<var> emojis: []   // [{ char, name }]
     property bool hasApp2unit: false
     readonly property string cacheDir: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/x-shell/clip`
@@ -262,7 +262,7 @@ Singleton {
             height: c.height,
             hint: "",
             run: () => {
-                Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy', "_", c.id]);
+                Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy --type "$2"', "_", c.id, Clipboard.mime(c.format)]);
             }
         }));
     }
@@ -424,7 +424,7 @@ Singleton {
                         continue;
                     const preview = line.slice(tab + 1);
                     const img = preview.match(/^\[\[ binary data .* (png|jpe?g|webp|bmp|gif) (\d+)x(\d+) \]\]$/);
-                    out.push({ id: line.slice(0, tab), line, preview: img ? `${img[1].toUpperCase()} ${img[2]}x${img[3]}` : preview, image: img !== null, width: img ? +img[2] : 0, height: img ? +img[3] : 0 });
+                    out.push({ id: line.slice(0, tab), line, preview: img ? `${img[1].toUpperCase()} ${img[2]}x${img[3]}` : preview, image: img !== null, format: img ? img[1] : "", width: img ? +img[2] : 0, height: img ? +img[3] : 0 });
                 }
                 root.clips = out;
                 if (root.mode === "clip")
