@@ -189,7 +189,9 @@ Surface {
             ClippingRectangle {
                 id: imageBox
 
-                readonly property string src: root.entry.image ?? ""
+                readonly property string raw: root.entry.image ?? ""
+                // an icon name the theme lacks would draw Qt's missing-image checkerboard
+                readonly property string src: raw.startsWith("image://icon/") ? Quickshell.iconPath(raw.slice(13), true) : raw
 
                 visible: src !== ""
                 Layout.alignment: Qt.AlignTop
@@ -245,10 +247,14 @@ Surface {
             Repeater {
                 model: root.entry.actions.filter(a => a.id !== "default")
 
-                Chip {
+                Btn {
                     required property var modelData
 
                     text: modelData.text
+                    fg: root.ink
+                    line: root.warning ? Tokens.alpha(Tokens.warnFg, 0.5) : Tokens.line3
+                    fill: root.warning ? Tokens.warn : Tokens.inv
+                    fillFg: root.warning ? Tokens.accentFg : Tokens.invFg
                     onClicked: Notifs.invoke(root.entry.key, modelData.id)
                 }
             }
