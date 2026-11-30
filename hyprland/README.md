@@ -44,3 +44,8 @@ plugin is loaded, nothing in `effects.lua` touches the config, and game mode
 switches the effects off with Hyprland's animations. The colours come from
 the lab scheme (`hypr/scheme/current.lua`), so they follow paper/ink and the
 accent.
+
+During a workspace switch the shell's layers (bar, HUDs, panels) stay live
+on top. The wallpaper is part of the two images hyprimate captures when the
+switch starts, so the wallpaper's cell and activity labels catch up when it
+ends.

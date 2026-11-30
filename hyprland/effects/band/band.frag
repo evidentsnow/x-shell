@@ -13,8 +13,8 @@ void main() {
     float aa = 0.0015;
 
     if (axis == 2) {
-        float toInk = lab_phase(t, 0.0, 0.1);
-        float fromInk = lab_phase(t, 0.1, 0.3);
+        float toInk = lab_ease(lab_phase(t, 0.0, 0.2));
+        float fromInk = lab_ease(lab_phase(t, 0.28, 0.62));
         vec4 a = mix(hypr_sample_source(uv), vec4(fill, 1.0), toInk);
         color = fromInk > 0.0 ? mix(vec4(fill, 1.0), hypr_sample_destination(uv), fromInk) : a;
         return;
@@ -26,7 +26,9 @@ void main() {
     float u = dot(uv, ax);
     u = dir > 0.0 ? 1.0 - u : u;
 
-    float e = lab_ease(t);
+    // hyprimate hands progress over linear (effects.lua sets the curve), so
+    // the easing happens once, here
+    float e = lab_sweep(t);
     const float bw = 0.11;
     float edge = mix(-bw, 1.0 + bw, e);        // the band's leading edge, travelling into the old
     float behind = 1.0 - smoothstep(edge - bw - aa, edge - bw + aa, u);
