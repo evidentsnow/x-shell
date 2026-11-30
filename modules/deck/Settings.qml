@@ -244,49 +244,59 @@ Item {
             width: parent.width
             height: parent.height - y
             source: `settings/${root.sections[root.sel][0].replace(/^./, c => c.toUpperCase())}Page.qml`
-            onLoaded: wipe.restart()
+            onLoaded: wipe.play()
         }
 
-        // a page arrives behind a short wipe
-        Rectangle {
-            id: cover
+        // a page is written in by a bar running down it, the accent on its
+        // leading edge: the page above the bar, the ground below
+        Item {
+            id: wipe
+
+            property real done: 1
+            readonly property real front: done * (height + bar.height)
 
             y: 76
             width: parent.width
-            height: 0
-            color: Tokens.inv
+            height: parent.height - y
+            clip: true
+            visible: done < 1
 
-            SequentialAnimation {
-                id: wipe
+            function play() {
+                run.restart();
+            }
 
-                PropertyAction {
-                    target: cover
-                    property: "height"
-                    value: page.height - 76
+            Rectangle {
+                y: wipe.front
+                width: parent.width
+                height: Math.max(0, wipe.height - wipe.front)
+                color: Tokens.bg
+            }
+            Rectangle {
+                id: bar
+
+                y: wipe.front - height
+                width: parent.width
+                height: 22
+                color: Tokens.inv
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 2
+                    color: Tokens.accent
                 }
-                PropertyAction {
-                    target: cover
-                    property: "y"
-                    value: 76
-                }
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: cover
-                        property: "y"
-                        to: page.height
-                        duration: Tokens.ms(240)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Tokens.ease
-                    }
-                    NumberAnimation {
-                        target: cover
-                        property: "height"
-                        to: 0
-                        duration: Tokens.ms(240)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Tokens.ease
-                    }
-                }
+            }
+
+            NumberAnimation {
+                id: run
+
+                target: wipe
+                property: "done"
+                from: 0
+                to: 1
+                duration: Tokens.ms(480)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Tokens.sweep
             }
         }
     }

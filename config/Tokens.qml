@@ -70,6 +70,9 @@ Singleton {
     // motion: Hyprland's `standard` curve in, `emphasizedAccel` out; nothing overshoots
     readonly property list<real> ease: [0.2, 0, 0, 1, 1, 1]
     readonly property list<real> easeIn: [0.3, 0, 0.8, 0.15, 1, 1]
+    // for something crossing a whole area, where `ease` is gone before the
+    // eye has caught it: slow away, quick through the middle, a long settle
+    readonly property list<real> sweep: [0.5, 0, 0.15, 1, 1, 1]
     function ms(v: real): int {
         return Math.round(v * Config.animSpeed);
     }
