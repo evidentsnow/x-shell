@@ -10,7 +10,7 @@ require("x-shell.kgrid")     -- the 2D workspace grid; defines _G.KGrid
 require("x-shell.hdr")       -- per-monitor HDR toggle; defines _G.HDR
 require("x-shell.rules")     -- layer rules for the shell's surfaces
 require("x-shell.gamemode")  -- after your own settings: it overrides them while on
-require("x-shell.effects")   -- window / workspace effects (hyprimate), after kgrid and gamemode
+require("x-shell.effects")   -- window effects (hyprimate), after gamemode
 -- your keybinds after kgrid/hdr; keybinds.example.lua is a starting point
 ```
 
@@ -20,7 +20,7 @@ require("x-shell.effects")   -- window / workspace effects (hyprimate), after kg
 | `hdr.lua` | Moves one monitor into HDR until toggled back or the config reloads; emits the custom event `hdr` so the shell re-reads the monitors. |
 | `gamemode.lua` | While `$XDG_RUNTIME_DIR/hypr/<instance>/gamemode` exists (the shell's game mode toggle creates it and reloads), gaps, blur, shadows and animations are off; the shell also holds notification popups back. Load it after your own settings so it wins. |
 | `rules.lua` | Hyprland's layer animations off for every `x-shell*` surface (the shell animates them itself); blur behind the translucent ones. |
-| `effects.lua` + `effects/` | Window and workspace effects through the [hyprimate](https://github.com/JustinBacher/hyprimate) plugin, as shader packages in the shell's motion language: **PLOT** on open (corner brackets, the outline drawn out from them, an ink bar wiping the window in), **SEAL** on close (a block in the ground colour with a lit outline closes onto its middle line and runs in to a point), **BAND** between workspaces (a shutter crosses the screen the way KGrid moved; an activity change cuts through the ground colour). Optional — see below. |
+| `effects.lua` + `effects/` | Window effects through the [hyprimate](https://github.com/JustinBacher/hyprimate) plugin, as shader packages in the shell's motion language: **PLOT** on open (corner brackets, the outline drawn out from them, an ink bar wiping the window in), **SEAL** on close (a block in the ground colour with a lit outline closes onto its middle line and runs in to a point). Workspace switches keep Hyprland's slide. Optional — see below. |
 | `keybinds.example.lua` | The shell's global shortcuts and IPC calls, the KGrid moves and activity switches. |
 
 ## Effects (optional)
@@ -44,8 +44,3 @@ plugin is loaded, nothing in `effects.lua` touches the config, and game mode
 switches the effects off with Hyprland's animations. The colours come from
 the lab scheme (`hypr/scheme/current.lua`), so they follow paper/ink and the
 accent.
-
-During a workspace switch the shell's layers (bar, HUDs, panels) stay live
-on top. The wallpaper is part of the two images hyprimate captures when the
-switch starts, so the wallpaper's cell and activity labels catch up when it
-ends.

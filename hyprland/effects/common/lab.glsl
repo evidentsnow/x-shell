@@ -31,23 +31,6 @@ float lab_ease_in(float t) {
     return 3.0 * inv * inv * s * y1 + 3.0 * inv * s * s * y2 + s * s * s;
 }
 
-// a crossing: slow away, quick through the middle, a long settle — (0.5, 0,
-// 0.15, 1). For things that travel the whole screen, where `standard` is
-// over before the eye has caught it.
-float lab_sweep(float t) {
-    t = clamp(t, 0.0, 1.0);
-    const float x1 = 0.5, y1 = 0.0, x2 = 0.15, y2 = 1.0;
-    float s = t;
-    for (int i = 0; i < 8; i++) {
-        float inv = 1.0 - s;
-        float x = 3.0 * inv * inv * s * x1 + 3.0 * inv * s * s * x2 + s * s * s;
-        float dx = 3.0 * inv * inv * x1 + 6.0 * inv * s * (x2 - x1) + 3.0 * s * s * (1.0 - x2);
-        s = clamp(s - (x - t) / max(dx, 1e-4), 0.0, 1.0);
-    }
-    float inv = 1.0 - s;
-    return 3.0 * inv * inv * s * y1 + 3.0 * inv * s * s * y2 + s * s * s;
-}
-
 // the part of a phase [a, b] that has run at t
 float lab_phase(float t, float a, float b) {
     return clamp((t - a) / (b - a), 0.0, 1.0);

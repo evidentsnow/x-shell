@@ -94,14 +94,8 @@ end
 -- Pick the workspace-switch animation *style* right before a switch. Direction
 -- is Hyprland's call (from the id delta); we only choose the axis style.
 -- speed/curve mirror the `workspaces` leaf in general.lua.
--- Returns true when the switch has to wait a tick: effects.lua (hyprimate)
--- hears the axis too, so its BAND crosses the same way, and a changed axis
--- only reaches the plugin after Hyprland's next property refresh.
 local function set_anim(style)
     hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "standard", style = style })
-    if not M.axis_hook then return false end
-    local ok, wait = pcall(M.axis_hook, style)
-    return ok and wait == true
 end
 
 -- Focus (or carry the active window to) a grid cell, always landing on the
@@ -151,14 +145,6 @@ local function go_to(ai, x, y, carry)
     M.last[M.activities[ai + 1]] = { x = x, y = y }
 end
 
-local function go_after(wait, ai, x, y, carry)
-    if wait and hl.timer then
-        hl.timer(function() go_to(ai, x, y, carry) end, { timeout = 1, type = "oneshot" })
-    else
-        go_to(ai, x, y, carry)
-    end
-end
-
 -- Move within the current activity by (dx, dy). Clamps at edges (no wrap),
 -- matching the previous `hyprkool move-*` default (cycle = false).
 function M.go(dx, dy, carry)
@@ -166,7 +152,8 @@ function M.go(dx, dy, carry)
     if not a then return end
     local nx, ny = x + dx, y + dy
     if nx < 1 or nx > M.W or ny < 1 or ny > M.H then return end
-    go_after(set_anim(dx ~= 0 and "slide" or "slidevert"), index[a], nx, ny, carry)
+    set_anim(dx ~= 0 and "slide" or "slidevert")
+    go_to(index[a], nx, ny, carry)
 end
 
 -- Switch to an activity, landing on its remembered cell (default 1,1).
@@ -174,7 +161,8 @@ end
 function M.switch_activity(name, carry)
     if not index[name] then return end
     local last = M.last[name] or { x = 1, y = 1 }
-    go_after(set_anim("fade"), index[name], last.x, last.y, carry)
+    set_anim("fade")
+    go_to(index[name], last.x, last.y, carry)
 end
 
 -- Switch to an explicit "activity:(x y)" cell. Used by the overview.
@@ -190,7 +178,8 @@ function M.switch_name(target, carry)
         if cy == y and cx ~= x then style = "slide"
         elseif cx == x and cy ~= y then style = "slidevert" end
     end
-    go_after(set_anim(style), index[a], x, y, carry)
+    set_anim(style)
+    go_to(index[a], x, y, carry)
 end
 
 -- Move a window (by address) into the cell named "activity:(x y)", resolving to

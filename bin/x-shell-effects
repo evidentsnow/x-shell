@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# x-shell's window and workspace effects run on the hyprimate plugin. This
+# x-shell's window effects run on the hyprimate plugin. This
 # loads it — only a build hyprpm made for the running Hyprland, never a stale
 # .so that could take the compositor down — and switches the effects on. When
 # it can't, Hyprland's own animations stay and the user is told why.
