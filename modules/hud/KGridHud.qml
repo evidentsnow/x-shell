@@ -20,6 +20,8 @@ Item {
     property bool ready: false
     readonly property int cellSize: 32
     readonly property int gap: 9
+    readonly property int reveal: 240
+    readonly property int bandReveal: 260
     readonly property int actIndex: Math.max(0, KGrid.activities.findIndex(a => a.id === cell?.activity))
 
     MonitorWorkspace {
@@ -70,7 +72,7 @@ Item {
         function run(): void {
             sweep.stop();
             if (!shown || hiding)
-                show(240);
+                show(root.reveal);
             hold.restart();
             legH.play(140);
             legV.progress = 0;
@@ -83,10 +85,11 @@ Item {
         width: 256
         height: 300
 
+        // the linger counts from the moment it is fully in
         Timer {
             id: hold
 
-            interval: Tokens.ms(900) + Config.kgrid.hideDelay
+            interval: Tokens.ms(root.reveal) + Config.kgrid.hideDelay
             onTriggered: hud.hide(200)
         }
 
@@ -259,7 +262,7 @@ Item {
             from = before;
             toName.play(root.name(root.cell.activity));
             drift.restart();
-            show(260);
+            show(root.bandReveal);
             out.restart();
         }
         function stop(): void {
@@ -277,7 +280,7 @@ Item {
         Timer {
             id: out
 
-            interval: Tokens.ms(640)
+            interval: Tokens.ms(root.bandReveal) + Config.kgrid.hideDelay
             onTriggered: sweep.hide(220)
         }
 
