@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# x-shell's window and workspace effects run on the hyprimate plugin. This
+# loads it — only a build hyprpm made for the running Hyprland, never a stale
+# .so that could take the compositor down — and switches the effects on. When
+# it can't, Hyprland's own animations stay and the user is told why.
+#
+#   x-shell-effects start    at session start (hyprland/effects.lua runs it)
+#   x-shell-effects status   what happened this session
+#
+# XSHELL_HYPRIMATE_SO=/path/to/hyprimate.so uses that build instead of
+# hyprpm's (a local build, a nested test session).
+set -u
+
+mode=${1:-start}
+user=$(id -un)
+cache="/var/cache/hyprpm/$user"
+plugdir="$cache/hyprimate"
+so=${XSHELL_HYPRIMATE_SO:-$plugdir/hyprimate.so}
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}"
+marker="$runtime/x-shell-effects"
+
+mark() { [ -d "$runtime" ] && printf '%s\n' "$1" > "$marker"; }
+
+# notifications go through the shell, which may still be starting
+notify() {
+    for _ in $(seq 60); do
+        busctl --user status org.freedesktop.Notifications >/dev/null 2>&1 && break
+        sleep 0.5
+    done
+    notify-send -a x-shell -i dialog-warning -u normal "$1" "$2" 2>/dev/null || true
+}
+
+loaded() { hyprctl plugin list 2>/dev/null | grep -qi '^Plugin hyprimate\|hyprimate by'; }
+
+hypr_commit() { hyprctl version 2>/dev/null | grep -oE 'commit [0-9a-f]{40}' | head -1 | cut -d' ' -f2; }
+hypr_tag() { hyprctl version 2>/dev/null | grep -oE 'Tag: v?[^ ,]+' | head -1 | cut -d' ' -f2; }
+
+# hyprpm built it for this Hyprland, the build didn't fail, and it's there
+compatible() {
+    [ -n "${XSHELL_HYPRIMATE_SO:-}" ] && { [ -f "$so" ]; return; }
+    local commit state failed
+    commit=$(hypr_commit)
+    state=$(sed -n "s/^hash = '\([0-9a-f]\{40\}\).*/\1/p" "$cache/state.toml" 2>/dev/null | head -1)
+    failed=$(sed -n 's/^failed *= *\([a-z]*\).*/\1/p' "$plugdir/state.toml" 2>/dev/null | head -1)
+    [ -n "$commit" ] && [ "$state" = "$commit" ] && [ "$failed" != "true" ] && [ -f "$so" ]
+}
+
+enable() { hyprctl eval '_G.XShellEffects.enable()' >/dev/null 2>&1; }
+
+start() {
+    if loaded; then
+        enable && mark active
+        return
+    fi
+    if [ -z "${XSHELL_HYPRIMATE_SO:-}" ] && [ ! -d "$plugdir" ]; then
+        mark "off: hyprimate is not installed"   # never asked for: stay quiet
+        return
+    fi
+    # a rebuild after a Hyprland update may be running right now (hyprpm
+    # update at login): let it finish before judging the build
+    for _ in $(seq 450); do pgrep -x hyprpm >/dev/null || break; sleep 2; done
+
+    if ! compatible; then
+        mark "off: hyprimate is not built for Hyprland $(hypr_tag)"
+        notify "Window effects are off" "hyprimate isn't built for Hyprland $(hypr_tag) yet, so Hyprland's own animations are in use. Run hyprpm update; the effects come back on the next login."
+        return
+    fi
+    if ! hyprctl plugin load "$so" >/dev/null 2>&1 || ! loaded; then
+        mark "off: hyprimate failed to load"
+        notify "Window effects are off" "hyprimate didn't load into Hyprland $(hypr_tag), so Hyprland's own animations are in use. hyprctl plugin load $so says why."
+        return
+    fi
+    if enable; then
+        mark active
+    else
+        mark "off: the effect settings were rejected"
+        notify "Window effects are off" "hyprimate loaded but rejected x-shell's settings; Hyprland's own animations are in use. See hyprctl configerrors."
+    fi
+}
+
+case "$mode" in
+    start) start ;;
+    status) cat "$marker" 2>/dev/null || echo "not started" ;;
+    *) echo "usage: x-shell-effects start|status" >&2; exit 2 ;;
+esac

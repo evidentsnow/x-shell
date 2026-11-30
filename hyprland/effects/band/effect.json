@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "events": [
+    "workspace"
+  ],
+  "helpers": [
+    "../common/lab.glsl"
+  ],
+  "parameters": {
+    "line": {
+      "type": "vec3",
+      "default": [
+        0.92,
+        0.91,
+        0.89
+      ],
+      "min": 0.0,
+      "max": 1.0
+    },
+    "accent": {
+      "type": "vec3",
+      "default": [
+        0.73,
+        0.89,
+        0.2
+      ],
+      "min": 0.0,
+      "max": 1.0
+    },
+    "axis": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 2
+    },
+    "fill": {
+      "type": "vec3",
+      "default": [
+        0.047,
+        0.051,
+        0.059
+      ],
+      "min": 0.0,
+      "max": 1.0
+    }
+  },
+  "fragment": "band.frag"
+}

@@ -96,6 +96,8 @@ end
 -- speed/curve mirror the `workspaces` leaf in general.lua.
 local function set_anim(style)
     hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "standard", style = style })
+    -- effects.lua (hyprimate) hears the axis too: its BAND crosses the same way
+    if M.axis_hook then pcall(M.axis_hook, style) end
 end
 
 -- Focus (or carry the active window to) a grid cell, always landing on the
