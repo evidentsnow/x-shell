@@ -183,7 +183,12 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: view !== "" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: view !== "" ? null : passthrough
     color: "transparent"
+
+    Region {
+        id: passthrough
+    }
 
     anchors {
         top: true
