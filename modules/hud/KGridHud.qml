@@ -5,7 +5,8 @@ import "../../services"
 import "../../ui"
 
 // What this monitor just did in the grid. A move within an activity shows
-// the 5x5 map with an L path from the previous cell; a change of activity
+// the 5x5 map with an L path from the previous cell, and moves made while
+// the map is still up keep extending that path; a change of activity
 // sends an ink band across the screen with the new letter. Silent while the
 // overview is up (it draws the same thing much bigger).
 Item {
@@ -15,7 +16,8 @@ Item {
 
     readonly property string wsName: onScreen.name
     property var cell: null
-    property var prev: null
+    // the cells passed through while the map has been up
+    property var path: []
     property var occupancy: ({})
     property bool ready: false
     readonly property int cellSize: 32
@@ -51,12 +53,22 @@ Item {
         cell = c;
         if (!c || !ready || !Config.kgrid.osd || Overview.open)
             return;
-        prev = before;
         occupancy = KGrid.occupancy(c.activity);
         if (before && before.activity !== c.activity)
             sweep.run(before.activity);
         else
-            hud.run();
+            hud.run(before);
+    }
+
+    function walk(before: var): void {
+        const last = path[path.length - 1];
+        if (!hud.shown || !before || !last || last.x !== before.x || last.y !== before.y) {
+            legs.clear();
+            path = before ? [before] : [];
+        }
+        if (path.length)
+            legs.append({ ax: before.x, ay: before.y, bx: cell.x, by: cell.y });
+        path = path.concat([cell]);
     }
 
     Timer {
@@ -69,14 +81,12 @@ Item {
     Wipe {
         id: hud
 
-        function run(): void {
+        function run(before: var): void {
             sweep.stop();
+            root.walk(before);
             if (!shown || hiding)
                 show(root.reveal);
             hold.restart();
-            legH.play(140);
-            legV.progress = 0;
-            legV.delay.restart();
         }
 
         dir: "down"
@@ -151,7 +161,7 @@ Item {
                     readonly property int gx: index % KGrid.columns + 1
                     readonly property int gy: Math.floor(index / KGrid.columns) + 1
                     readonly property bool here: root.cell && root.cell.x === gx && root.cell.y === gy
-                    readonly property bool was: root.prev && root.prev.activity === root.cell?.activity && root.prev.x === gx && root.prev.y === gy
+                    readonly property bool was: root.path.some(c => c.x === gx && c.y === gy)
                     readonly property bool occupied: (root.occupancy[gx + "," + gy] ?? 0) > 0
 
                     x: (gx - 1) * (root.cellSize + root.gap)
@@ -178,37 +188,61 @@ Item {
                 }
             }
 
-            // the L path from the previous cell: across first, then down
-            readonly property point a: root.prev ? root.centre(root.prev.x, root.prev.y) : Qt.point(0, 0)
-            readonly property point b: root.cell ? root.centre(root.cell.x, root.cell.y) : Qt.point(0, 0)
-            readonly property bool hasPath: root.prev !== null && root.cell !== null && root.prev.activity === root.cell.activity
-
-            Grow {
-                id: legH
-
-                visible: map.hasPath && map.a.x !== map.b.x
-                from: map.b.x >= map.a.x ? "left" : "right"
-                x: Math.min(map.a.x, map.b.x)
-                y: map.a.y - 1
-                width: Math.abs(map.b.x - map.a.x)
-                height: 2
-                color: Tokens.accent
-            }
-            Grow {
-                id: legV
-
-                readonly property Timer delay: Timer {
-                    interval: Tokens.ms(110)
-                    onTriggered: legV.play(140)
+            // one L per move, across first, then down; only the newest draws in
+            Repeater {
+                model: ListModel {
+                    id: legs
                 }
 
-                visible: map.hasPath && map.a.y !== map.b.y
-                from: map.b.y >= map.a.y ? "top" : "bottom"
-                x: map.b.x - 1
-                y: Math.min(map.a.y, map.b.y)
-                width: 2
-                height: Math.abs(map.b.y - map.a.y)
-                color: Tokens.accent
+                Item {
+                    id: leg
+
+                    required property int ax
+                    required property int ay
+                    required property int bx
+                    required property int by
+                    readonly property point a: root.centre(ax, ay)
+                    readonly property point b: root.centre(bx, by)
+
+                    Component.onCompleted: {
+                        across.play(140);
+                        if (across.visible)
+                            later.start();
+                        else
+                            down.play(140);
+                    }
+
+                    Timer {
+                        id: later
+
+                        interval: Tokens.ms(110)
+                        onTriggered: down.play(140)
+                    }
+                    Grow {
+                        id: across
+
+                        visible: leg.a.x !== leg.b.x
+                        progress: 0
+                        from: leg.b.x >= leg.a.x ? "left" : "right"
+                        x: Math.min(leg.a.x, leg.b.x)
+                        y: leg.a.y - 1
+                        width: Math.abs(leg.b.x - leg.a.x)
+                        height: 2
+                        color: Tokens.accent
+                    }
+                    Grow {
+                        id: down
+
+                        visible: leg.a.y !== leg.b.y
+                        progress: 0
+                        from: leg.b.y >= leg.a.y ? "top" : "bottom"
+                        x: leg.b.x - 1
+                        y: Math.min(leg.a.y, leg.b.y)
+                        width: 2
+                        height: Math.abs(leg.b.y - leg.a.y)
+                        color: Tokens.accent
+                    }
+                }
             }
         }
 
