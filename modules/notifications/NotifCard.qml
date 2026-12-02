@@ -228,13 +228,13 @@ Surface {
                 StyledText {
                     Layout.fillWidth: true
                     visible: text !== ""
-                    text: root.entry.body
+                    text: root.entry.body.replace(/<img\b[^>]*>/gi, "")
                     textFormat: Text.StyledText
                     color: root.inkDim
                     wrapMode: Text.Wrap
                     maximumLineCount: root.compact ? 3 : 6
                     linkColor: Theme.accent
-                    onLinkActivated: link => Launcher.run(["xdg-open", link])
+                    onLinkActivated: link => { if (/^https?:\/\//i.test(link)) Launcher.run(["xdg-open", link]); }
                 }
             }
         }

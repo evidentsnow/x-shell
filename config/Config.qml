@@ -191,7 +191,7 @@ Singleton {
                 property int interval: 2000
             }
             property JsonObject player: JsonObject {
-                property bool lyrics: true   // synced lyrics from lrclib.net (sends title / artist / album / length)
+                property bool lyrics: false   // synced lyrics from lrclib.net (sends title / artist / album / length)
             }
             property JsonObject lock: JsonObject {
                 property string pam: "login"     // PAM service that authenticates the lock

@@ -207,9 +207,11 @@ Singleton {
             const data = root.list.filter(e => !e.transient).map(e => {
                 const copy = Object.assign({}, e);
                 delete copy.notif;
+                delete copy.body;
+                delete copy.image;
                 return copy;
             });
-            file.setText(JSON.stringify(data));
+            file.setText("[]");
         }
     }
 
