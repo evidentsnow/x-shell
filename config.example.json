@@ -182,7 +182,7 @@
         "hideDelay": 2000
     },
     "player": {
-        "lyrics": true
+        "lyrics": false
     },
     "popouts": {
         "listHeight": 320,

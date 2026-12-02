@@ -408,14 +408,21 @@ def strong_etag(value):
     value = (value or "").strip()
     return value[2:] if value.startswith("W/") else value
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 class Dav:
     """Minimal CalDAV client over urllib with basic auth."""
 
     def __init__(self, url, user, password, timeout=20):
         self.base = url if url.endswith("/") else url + "/"
         parts = urllib.parse.urlsplit(self.base)
-        if parts.scheme not in ("http", "https") or not parts.netloc:
+        if parts.scheme != "https" and parts.hostname not in ("localhost", "127.0.0.1", "::1"):
+            raise DavError(f"refusing non-https server url {url!r}")
+        if not parts.netloc:
             raise DavError(f"bad server url {url!r}")
         self.origin = f"{parts.scheme}://{parts.netloc}"
         self.path = parts.path or "/"
@@ -424,7 +431,15 @@ class Dav:
         self.auth = f"Basic {token}"
 
     def request(self, method, href, body=None, headers=None):
-        url = href if href.startswith("http") else self.origin + href
+        if href.startswith(("http://", "https://")):
+            p = urllib.parse.urlsplit(href)
+            if f"{p.scheme}://{p.netloc}" != self.origin:
+                raise DavError(f"server pointed at another host: {href!r}")
+            url = href
+        elif href.startswith("/"):
+            url = self.origin + href
+        else:
+            raise DavError(f"unexpected href {href!r}")
         data = body.encode() if isinstance(body, str) else body
         req = urllib.request.Request(url, data=data, method=method)
         req.add_header("Authorization", self.auth)
@@ -432,7 +447,7 @@ class Dav:
         for k, v in (headers or {}).items():
             req.add_header(k, v)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with _OPENER.open(req, timeout=self.timeout) as r:
                 return r.status, r.headers, r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             if e.code == 401:
